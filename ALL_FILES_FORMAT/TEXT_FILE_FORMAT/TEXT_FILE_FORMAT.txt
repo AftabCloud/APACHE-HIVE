@@ -1,0 +1,14 @@
+In a Plain Text File (CSV style with commas):
+Alice,30,5000
+Bob,25,4000
+Charlie,28,4500
+
+In a Tab-separated Text File (TSV):
+Alice    30    5000
+Bob      25    4000
+Charlie  28    4500
+
+In a Pipe-delimited Text File:
+Alice|30|5000
+Bob|25|4000
+Charlie|28|4500

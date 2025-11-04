@@ -1,0 +1,288 @@
+Session Agenda
+
+
+Real time project case study
+
+Edge node path -/project/hive/student_name(create a folder with your name under this path)
+Hadoop path     - /project/hive/student_name(create a folder with your name under this path)
+
+Steps:
+1. Create below files in edge node use ‘|’ as delimiter and move to HDFS.
+2 Create Tables in hive on these files.
+
+File 1:
+
+load_date	acc_no	acc_id	balance
+06/19/2020	12345678	THRDPTY	11
+06/19/2020	12345679	THRDPTY	12
+06/19/2020	12345680	THRDPTY	13
+06/19/2020	12345681	THRDPTY	14
+06/19/2020	12345682	THRDPTY	15
+06/19/2020	12345683	THRDPTY	16
+06/19/2020	12345684	THRDPTY	17
+06/19/2020	12345685	THRDPTY	18
+06/19/2020	12345686	THRDPTY	19
+06/19/2020	12345687	THRDPTY	20
+
+File 2:
+
+load_date	acc_no	acc_id	balance
+06/20/2020	12345678	THRDPTY	11
+06/20/2020	12345679	THRDPTY	12
+06/20/2020	12345680	THRDPTY	13
+06/20/2020	12345681	THRDPTY	14
+06/20/2020	12345682	THRDPTY	15
+06/20/2020	12345688	THRDPTY	21
+06/20/2020	12345689	THRDPTY	22
+06/20/2020	12345690	THRDPTY	23
+06/20/2020	12345691	THRDPTY	24
+06/20/2020	12345692	THRDPTY	25
+
+2. Create surrogate key table for all rows in table 1 starting with 1. Natural key columns for generating this surrogate key table 1 are acc_id and accno.
+
+surrogate_key	acc_no	acc_id
+
+
+3. Create output table like below using table 1 and surrogate key .
+
+
+load_date	surrogate_key	balance
+
+4. create external table on above output table.
+5. Using table 2 and above surrogate key table, split table 2 into new and existing accounts tables.
+6. Create surrogate key for all new accounts.
+7. Create output table like below from table 2 and surrogate key table.
+
+load_date	surrogate_key	balance
+
+8. create  above output as  Hive external tabel.
+
+
+🟢 The Scenario
+You work in a banking project.
+Every day, a file comes from the bank with accounts and balances.
+•	File1 (06/19/2020) → First day’s data.
+•	File2 (06/20/2020) → Next day’s data.
+Each row has:
+load_date | acc_no | acc_id | balance
+ 
+🟢 The Problem
+👉 acc_no + acc_id together are called the natural key (business key).
+But in real data warehouses, we don’t always use business keys directly.
+Instead, we generate a Surrogate Key (SK) → A simple number like 1,2,3… for each account.
+Why?
+•	Easier to join tables
+•	Faster queries
+•	Business keys can change, but surrogate key is permanent
+ 
+🟢 Step by Step Process
+Step 1: Load File1
+•	First file is loaded.
+•	We generate a surrogate key for each account.
+Example:
+Surrogate_Key | acc_no   | acc_id
+1             | 12345678 | THRDPTY
+2             | 12345679 | THRDPTY
+3             | 12345680 | THRDPTY
+...
+ 
+Step 2: Create Output for File1
+Now we store balances with the surrogate key (instead of acc_no).
+Example:
+load_date   | surrogate_key | balance
+06/19/2020  | 1             | 11
+06/19/2020  | 2             | 12
+06/19/2020  | 3             | 13
+ 
+Step 3: Load File2
+Now we get the second day’s file.
+•	Some accounts (12345678, 12345679, …) are old (they already exist in File1).
+•	Some accounts (12345688, 12345689, …) are new.
+ 
+Step 4: Split into Existing vs New
+•	If account is found in surrogate_key_tbl → Existing
+•	If account not found → New
+Example:
+•	12345678 → Existing (already has SK = 1)
+•	12345688 → New (needs a new SK)
+ 
+Step 5: Generate Keys for New Accounts
+For the new accounts, we generate new surrogate keys continuing from last number.
+If File1 max surrogate key was 10, then new ones start at 11.
+Example:
+Surrogate_Key | acc_no   | acc_id
+11            | 12345688 | THRDPTY
+12            | 12345689 | THRDPTY
+...
+ 
+Step 6: Create Output for File2
+Now again, we store balances using surrogate keys:
+load_date   | surrogate_key | balance
+06/20/2020  | 1             | 11   (existing acc)
+06/20/2020  | 2             | 12   (existing acc)
+06/20/2020  | 11            | 21   (new acc)
+06/20/2020  | 12            | 22   (new acc)
+ 
+🟢 Why Are We Doing This?
+This is basically a data warehouse design pattern:
+•	File1 → Initial load
+•	File2 → Incremental load
+•	Surrogate key → Unique ID for accounts across time
+•	Output → Fact table with surrogate key + balance
+This ensures data consistency:
+•	We can always identify the same account (even if its business key changes later).
+•	Easy joins between fact and dimension tables.
+•	Handles new and existing records separately.
+ 
+🟢 Simple Analogy 🎓
+Imagine you are a teacher:
+•	On Day1, you assign roll numbers to students (Surrogate Keys).
+•	On Day2, some students are the same (keep the same roll number).
+•	New students join → give them new roll numbers continuing after the last one.
+This way, every student always has a unique roll number, no matter what.
+
+
+
+
+
+
+
+
+
+
+
+
+
+PRACTICAL: https://chatgpt.com/s/t_68bb00d99ef48191986ed7e88c73eae2
+                         https://chatgpt.com/s/t_68bb042b4acc8191bf3d8fd998fb5fa8
+
+🟢 Beginner-Friendly Steps
+Step 1: Prepare Data
+•	Make 2 files in edge node:
+o	file1.txt
+o	file2.txt
+•	Use | (pipe) as separator. Example file1.txt:
+•	06/19/2020|12345678|THRDPTY|11
+•	06/19/2020|12345679|THRDPTY|12
+•	Put them into HDFS:
+•	hdfs dfs -mkdir -p /project/hive/aftab
+•	hdfs dfs -put file1.txt /project/hive/aftab/
+•	hdfs dfs -put file2.txt /project/hive/aftab/
+ 
+Step 2: Create Tables in Hive
+use aftab_db;
+
+create table table1 (
+  load_date string,
+  acc_no string,
+  acc_id string,
+  balance int
+)
+row format delimited
+fields terminated by '|';
+
+create table table2 (
+  load_date string,
+  acc_no string,
+  acc_id string,
+  balance int
+)
+row format delimited
+fields terminated by '|';
+👉 Load files:
+load data inpath '/project/hive/aftab/file1.txt' into table table1;
+load data inpath '/project/hive/aftab/file2.txt' into table table2;
+ 
+Step 3: Make Surrogate Key Table
+Think of it like giving a unique ID number to each account.
+create table surrogate_key_tbl as
+select row_number() over (order by acc_no) as surrogate_key,
+       acc_no,
+       acc_id
+from table1;
+ 
+Step 4: Output for Table1
+Link surrogate key with balances:
+create table output_table1 as
+select t1.load_date, s.surrogate_key, t1.balance
+from table1 t1
+join surrogate_key_tbl s
+  on t1.acc_no = s.acc_no and t1.acc_id = s.acc_id;
+👉 Make it external (saved in HDFS):
+create external table output_table1_ext (
+  load_date string,
+  surrogate_key int,
+  balance int
+)
+row format delimited
+fields terminated by '|'
+location '/project/hive/aftab/output1';
+
+
+
+
+
+
+
+
+
+
+
+
+
+Step 5: Compare Table2 with Old Keys
+•	If account already in surrogate key table → Existing
+•	If account not found → New
+-- Existing
+create table table2_existing as
+select t2.* from table2 t2
+join surrogate_key_tbl s
+on t2.acc_no = s.acc_no;
+
+-- New
+create table table2_new as
+select t2.* from table2 t2
+left join surrogate_key_tbl s
+on t2.acc_no = s.acc_no
+where s.acc_no is null;
+ 
+Step 6: Give Keys to New Accounts
+create table surrogate_key_new as
+select row_number() over (order by acc_no) +
+       (select max(surrogate_key) from surrogate_key_tbl) as surrogate_key,
+       acc_no,
+       acc_id
+from table2_new;
+ 
+Step 7: Output for Table2
+Combine both existing + new with keys:
+create table output_table2 as
+select t2.load_date, s.surrogate_key, t2.balance
+from table2 t2
+join (
+    select * from surrogate_key_tbl
+    union all
+    select * from surrogate_key_new
+) s
+on t2.acc_no = s.acc_no;
+👉 External table:
+create external table output_table2_ext (
+  load_date string,
+  surrogate_key int,
+  balance int
+)
+row format delimited
+fields terminated by '|'
+location '/project/hive/aftab/output2';
+ 
+🎯 Think of it Like This (Easy Story)
+1.	File1 = First day accounts.
+2.	You give each account a surrogate key (ID).
+3.	Save balances with this new ID.
+4.	File2 = Next day accounts.
+o	Some accounts are old (already have keys).
+o	Some accounts are new (need new keys).
+5.	Add new keys for new accounts.
+6.	Save everything (day2 balances + keys).
+
+

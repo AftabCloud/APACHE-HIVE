@@ -1,0 +1,165 @@
+HIVE introduction:
+
+-It is a datawarehouse environment in hadoop framework.
+-Here we can store data into tables in structured format
+-In MR or PIG,there are no tables,they r reading and writing data into HDFS/LFS
+-for PIG-------->PIG LATIN
+-for oracle----->SQL
+-for HIVE------->hql (Hive Query language)
+
+
+
+
+Hive(hql) Features :
+-hql is used to manage and process data which is similar to sql,but have some differences
+-hql can process
+1.Structured data
+2.XML data
+3.Json data
+4.Urls(weblog)
+
+-hive has pre-defined XML-parsers and Json parsers
+-Hive data will be stored in HDFS only,default storage location is  /user/hive/warehouse
+-whatever the sql kind of queries,we are using in hive,they are internally converted into corresponding mapreduce jobs only
+
+Hadoop is not for record level operation
+Hadoop is for batch level operation.(bulk level)
+
+
+
+
+
+There are 2 types of tables in hive
+1)Internal tables (or) Managed tables
+2)External tables
+
+Default table is Internal table
+
+1)Internal table: 
+
+creating internal table:
+syntax: create table tablename(schema)
+         row format delimited
+         fields terminated by <delimiter>
+         lines terminated by <delimiter>
+         stored as <fileformat>
+		 location 'hdfs_path'
+
+
+
+
+loading data into table:
+
+1)From LFS(local mode):
+  load data local inpath '<localpath>' into table <tablename>
+  
+  load data local inpath '/home/itv020331/superstore.txt' into table superstore;
+  
+
+
+2)From HDFS(HDFS mode):here no need of keyword local
+  load data  inpath '<HDFS path>' into table <tablename>
+
+default storage location in hive is /user/hive/warehouse
+
+
+
+2)External tables: 
+creating External table: using keyword external
+syntax: create external table tablename(schema definition)
+         row format delimited
+         fields terminated by <delimiter>
+         lines terminated by <delimiter>
+         stored as <fileformat>
+loading data is same.
+
+when you load data from hdfs to hive table---->it follows ctrl+x and paste
+wont be available in source,will be available only in destination
+
+Diff b/w internal and External Tables..
+when we delete a internal table,its both data and meta data is lost
+when we delete a external table,only metadata is lost but data remains
+
+
+set hive.metastore.warehouse.dir=/user/itv020331/vinodkb;
+
+Practicals:
+ 
+hive> show databases;
+
+-- lists all existed databases;
+
+
+hive> show tables;
+---lists all existed tables
+
+Notes:
+ when ever a table is created under default database, in hdfs one directory will created with table name.
+
+ when you load a file into table,the file will be copied into backend table's directory.
+
+________________
+
+
+
+create external table superstore_external
+(Row_ID INT,
+Order_ID STRING,
+Order_Date STRING,
+Ship_Date STRING,
+Ship_Mode STRING,
+Customer_ID STRING,
+Customer_Name STRING,
+Segment STRING,
+Country STRING,
+City STRING,
+State STRING,
+Postal_Code STRING,
+Region STRING,
+Product_ID STRING,
+Category STRING,
+Sub_Category STRING,
+Product_Name STRING,
+Sales FLOAT,
+Quantity FLOAT,
+Discount FLOAT,
+Profit FLOAT) 
+ROW FORMAT DELIMITED
+FIELDS TERMINATED BY ','
+LOCATION '/user/itv020331/vinodkb/vinodkb.db/superstore_external/';
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
